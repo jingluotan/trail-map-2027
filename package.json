@@ -1,0 +1,10 @@
+{
+  "name": "trail-map-2027",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node --test tests/map.test.js"
+  },
+  "engines": { "node": ">=18" }
+}

@@ -1,0 +1,98 @@
+{
+  "board": {
+    "title": "Trail Map 2027",
+    "subtitle": "Keyu's year, one run at a time.",
+    "today_label": "You are here"
+  },
+  "goals": [
+    {
+      "id": "graduate",
+      "month": "2027-05",
+      "title": "Graduate from JHU",
+      "scene": "Walking the JHU stage in May with my M.S.E. in Computer Science, family watching on FaceTime.",
+      "phrase": "I finished what I came here to do.",
+      "milestones": [
+        "Register for the last semester",
+        "Pass every spring course",
+        "Apply to graduate before the deadline",
+        "Walk at commencement"
+      ],
+      "progress": null
+    },
+    {
+      "id": "phd",
+      "month": "2027-03",
+      "title": "Get a PhD offer",
+      "scene": "Opening an email that starts with \"Congratulations\" and reading it twice before telling anyone.",
+      "phrase": "I get to keep asking the question.",
+      "milestones": [
+        "Submit every application",
+        "Get through the interviews",
+        "Receive an offer",
+        "Pick a lab and say yes"
+      ],
+      "progress": null
+    },
+    {
+      "id": "ski",
+      "month": "2027-02",
+      "title": "Ski Colorado with friends",
+      "scene": "Last run of the day in Colorado, legs burning, friends already waiting at the bottom.",
+      "phrase": "I stopped planning and booked the trip.",
+      "milestones": [
+        "Pick a weekend that works for everyone",
+        "Book the place to stay",
+        "Sort out passes and gear",
+        "Ski it"
+      ],
+      "progress": null
+    },
+    {
+      "id": "paper",
+      "month": "2027-09",
+      "title": "Publish a top-tier paper",
+      "scene": "Finding my name on the accepted list at a top-tier conference, for work on checking LLM reasoning one step at a time.",
+      "phrase": "I checked every step, and it held.",
+      "milestones": [
+        "Finish the experiments",
+        "Get feedback on a full draft",
+        "Submit",
+        "Get accepted"
+      ],
+      "progress": null
+    },
+    {
+      "id": "internship",
+      "month": "2027-06",
+      "title": "Land a summer internship",
+      "scene": "First Monday of my summer internship, new badge on, laptop still half set up.",
+      "phrase": "I showed up ready to learn fast.",
+      "milestones": [
+        "Update resume and portfolio",
+        "Send out applications",
+        "Pass the interviews",
+        "Sign the offer"
+      ],
+      "progress": null
+    },
+    {
+      "id": "help100",
+      "month": "2027-12",
+      "title": "Build for 100 people",
+      "scene": "Person number 100 sends me the link to the site we built together, and it works on their phone.",
+      "phrase": "I build things people actually use.",
+      "milestones": [
+        "Help the first 10",
+        "Reach 25",
+        "Reach 50",
+        "Reach 100"
+      ],
+      "progress": {
+        "current": 0,
+        "target": 100,
+        "unit": "people",
+        "label": "0 / 100 people"
+      }
+    }
+  ]
+}

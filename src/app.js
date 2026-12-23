@@ -1,0 +1,217 @@
+import { months, clamp, progress, chronological, save, reset, restore } from './map.js'
+import { mountains, placeholder, paper } from './art.js'
+import { runCourse } from './descent.js'
+import { wallpaper } from './wallpaper.js'
+
+const $ = s => document.querySelector(s)
+const { board, goals } = await fetch('copy/copy.json').then(r => r.json())
+const state = restore(goals)
+const sections = new Map()
+const imageFor = goal => 'public/img/' + goal.id + '.webp'
+const monthNames = months.map((_, i) => new Date(2027, i, 1).toLocaleString('en-US', { month: 'long' }))
+let notice
+
+function announce(message) {
+  clearTimeout(notice)
+  $('#status').textContent = message
+  notice = setTimeout(() => { $('#status').textContent = '' }, 3500)
+}
+function persist() {
+  try { save(state) } catch { announce('Storage unavailable. Changes last until you leave this page.') }
+}
+
+$('#title').append(board.title.slice(0, -4), document.createElement('em'))
+$('#title em').textContent = board.title.slice(-4)
+$('#subtitle').textContent = board.subtitle
+$('#ridge').innerHTML = mountains()
+$('.paper').innerHTML = paper
+
+function addCounter(container, goal) {
+  const item = state[goal.id]
+  const target = goal.progress.target
+  const counter = document.createElement('div')
+  counter.className = 'counter'
+  counter.innerHTML = '<button aria-label="Subtract one person">−</button>' +
+    '<input aria-label="People helped" type="number" inputmode="numeric" min="0" max="' + target + '">' +
+    '<button aria-label="Add one person">+</button>'
+  const [minus, input, plus] = counter.children
+  function count(n) {
+    item.count = clamp(Math.round(n), target)
+    input.value = item.count
+    change(goal)
+  }
+  minus.onclick = () => count(item.count - 1)
+  plus.onclick = () => count(item.count + 1)
+  input.onchange = () => count(input.value === '' ? item.count : input.valueAsNumber)
+  container.prepend(counter)
+}
+
+function mission(goal) {
+  const section = $('#mission').content.firstElementChild.cloneNode(true)
+  section.id = goal.id
+  const item = state[goal.id]
+  const title = section.querySelector('h2')
+  title.id = goal.id + '-title'
+  section.setAttribute('aria-labelledby', title.id)
+  for (const part of goal.title.split(/(\S+-\S+)/)) {
+    if (!part.includes('-')) title.append(part)
+    else {
+      const word = document.createElement('span')
+      word.className = 'compound'
+      word.textContent = part
+      title.append(word)
+    }
+  }
+  section.querySelector('.scene').textContent = goal.scene
+  section.querySelector('figcaption').textContent = goal.phrase
+  const image = section.querySelector('img')
+  image.onerror = () => { image.onerror = null; image.src = placeholder(goal.id) }
+  image.src = imageFor(goal)
+  const select = section.querySelector('select')
+  select.setAttribute('aria-label', 'Target month for ' + goal.title)
+  monthNames.forEach((m, i) => select.add(new Option(m + ' 2027', i)))
+  select.onchange = () => {
+    item.month = Number(select.value)
+    reorder(section)
+    persist()
+    announce(goal.title + ' moved to ' + monthNames[item.month])
+  }
+  const steps = section.querySelector('.steps')
+  section.querySelector('progress').setAttribute('aria-label', goal.title + ' progress')
+  if (goal.progress) addCounter(steps, goal)
+  goal.milestones.forEach((text, i) => {
+    const label = document.createElement('label')
+    const box = document.createElement('input')
+    box.type = 'checkbox'
+    if (goal.progress) {
+      const at = Number(text.match(/\d+/)[0])
+      box.dataset.at = at
+      label.title = 'Check to set the count to ' + at + ', uncheck to set it to ' + (at - 1)
+      box.setAttribute('aria-description', label.title)
+      box.onchange = () => {
+        item.count = box.checked ? at : at - 1
+        change(goal)
+      }
+    } else {
+      box.checked = item.checked[i]
+      box.onchange = () => { item.checked[i] = box.checked; change(goal) }
+    }
+    label.append(box, document.createElement('span'))
+    label.lastChild.textContent = text
+    steps.append(label)
+  })
+  return section
+}
+
+function renderProgress() {
+  let sum = 0, complete = 0
+  for (const goal of goals) {
+    const section = sections.get(goal.id)
+    const item = state[goal.id]
+    const { amount, total, label, fraction, stamp } = progress(goal, item)
+    section.querySelector('output').value = label
+    section.querySelector('.tracker span').textContent = stamp || (goal.progress ? 'People helped' : 'Milestones')
+    const meter = section.querySelector('progress')
+    meter.max = total
+    meter.value = amount
+    if (goal.progress) {
+      const [minus, input, plus] = section.querySelector('.counter').children
+      if (document.activeElement !== input) input.value = amount
+      minus.disabled = !amount
+      plus.disabled = amount === total
+      for (const box of section.querySelectorAll('[data-at]')) box.checked = amount >= Number(box.dataset.at)
+    }
+    const path = $('[data-for="' + goal.id + '"]')
+    if (path) path.style.strokeDashoffset = 1 - fraction
+    $('#stops a[href="#' + goal.id + '"]').classList.toggle('done', fraction === 1)
+    sum += fraction
+    complete += Number(fraction === 1)
+  }
+  const summary = complete + ' of ' + goals.length + ' goals reached'
+  $('#reached').textContent = summary
+  $('#total').textContent = summary
+  $('.bars').innerHTML = goals.map((_, i) => '<i class="' + (i < complete ? 'lit' : '') + '"></i>').join('')
+  $('#finish').style.setProperty('--progress', sum / goals.length)
+}
+
+function change(goal) {
+  const item = state[goal.id]
+  item.done = progress(goal, item).fraction === 1 ? item.done ?? Date.now() : null
+  renderProgress()
+  persist()
+}
+
+function arrange() {
+  $('#links').replaceChildren()
+  $('#stops').replaceChildren()
+  const ordered = chronological(goals, state)
+  $('.begin').href = '#' + ordered[0].goal.id
+  ordered.forEach(({ goal, month }, i) => {
+    const section = sections.get(goal.id)
+    const number = String(i + 1).padStart(2, '0')
+    section.querySelector('.number').textContent = 'Mission ' + number
+    section.querySelector('select').value = month
+    $('#missions').append(section)
+    const link = document.createElement('a')
+    link.href = '#' + goal.id
+    link.textContent = number
+    link.setAttribute('aria-label', number + ' · ' + goal.title)
+    link.title = goal.title
+    $('#stops').append(link)
+    const full = link.cloneNode()
+    full.textContent = number + '   ' + goal.title
+    $('#links').append(full)
+  })
+}
+
+function reorder(anchor) {
+  const oldY = anchor?.getBoundingClientRect().top
+  const focus = document.activeElement
+  arrange()
+  if (anchor) {
+    focus.focus({ preventScroll: true })
+    window.scrollBy({ top: anchor.getBoundingClientRect().top - oldY, behavior: 'instant' })
+  }
+  resize()
+}
+
+for (const goal of goals) sections.set(goal.id, mission(goal))
+arrange()
+renderProgress()
+const resize = runCourse($('#course'), renderProgress)
+if (location.hash && sections.has(location.hash.slice(1))) {
+  sections.get(location.hash.slice(1)).scrollIntoView({ block: 'center' })
+}
+
+function menu(open) {
+  $('#menu').hidden = !open
+  $('#options').setAttribute('aria-expanded', open)
+}
+$('#options').onclick = () => menu($('#menu').hidden)
+document.addEventListener('click', e => {
+  if (!e.target.closest('#options')) menu(false)
+})
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('#menu').hidden) { menu(false); $('#options').focus() }
+})
+$('#reset').onclick = () => {
+  const anchor = document.getElementById($('#stops [aria-current]')?.hash.slice(1))
+  reset(state, goals)
+  reorder(anchor)
+  $('#options').focus({ preventScroll: true })
+  announce('Original layout restored. Progress kept.')
+  persist()
+}
+for (const saveButton of document.querySelectorAll('.save')) {
+  saveButton.onclick = async () => {
+    for (const button of document.querySelectorAll('.save')) button.disabled = true
+    try {
+      await wallpaper(board, goals, structuredClone(state), imageFor)
+      announce('Wallpaper saved · 1170 × 2532')
+    } catch {
+      announce('Could not save the wallpaper. Please try again.')
+    } finally {
+      for (const button of document.querySelectorAll('.save')) button.disabled = false
+    }
+  }
+}
