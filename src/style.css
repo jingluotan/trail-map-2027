@@ -55,10 +55,10 @@ header.on-trail::before {opacity:1}
 #stops {position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;visibility:hidden;opacity:0;transition:opacity .35s}
 .on-trail #stops {visibility:visible;opacity:1}
 #stops a {width:max(44px,3.35rem);height:44px;font-size:.76rem;letter-spacing:.07em;color:var(--muted);position:relative}
-#stops a::before {content:'';position:absolute;bottom:0;width:5px;height:5px;border-radius:100%;background:var(--rule)}
+#stops::after {content:'';position:absolute;bottom:1px;left:0;width:calc(100% / 6);height:3px;background:linear-gradient(to right,transparent 25%,var(--dawn) 25% 75%,transparent 75%);transform:translateX(calc(100% * var(--step,0)));transition:transform .4s cubic-bezier(.2,.7,.25,1),opacity .25s;opacity:0}
+#stops:has([aria-current])::after {opacity:1}
 #stops [aria-current],#stops a:hover {font-weight:700;color:var(--ink)}
-#stops [aria-current]::before,#stops .done::before {background:var(--dawn)}
-#stops [aria-current]::before {box-shadow:0 0 0 3px var(--snow),0 0 0 4px var(--dawn)}
+#stops .done::before {content:'';position:absolute;right:12%;width:4px;height:4px;border-radius:100%;background:var(--dawn)}
 
 #summit {height:max(100svh,570px);position:relative;background:linear-gradient(#fbf1e4,var(--snow) 80%);overflow:hidden;text-align:center}
 #summit>img {position:absolute;width:100%;height:100%;inset:auto 0 0;object-fit:fill}
@@ -76,14 +76,17 @@ header.on-trail::before {opacity:1}
 .bars i {width:1.2em;height:.42em;background:#1c273348;border-radius:2px}
 .bars .lit {background:var(--dawn)}
 
-#course {position:relative;overflow:clip;isolation:isolate}
+#course {position:relative;overflow:clip;isolation:isolate;--rider:clamp(94px,8.7vw,200px)}
 .paper,#route,#skier {position:absolute;pointer-events:none}
-.paper {inset:0;z-index:-2;opacity:.082;mask-image:linear-gradient(transparent,#000 5%,#000 95%,transparent)}
+.paper {inset:0;z-index:-3;opacity:.056;mask-image:linear-gradient(transparent,#000 5%,#000 95%,transparent)}
 .paper svg {height:100%;width:100%}
-#route {inset:0;width:100%;height:100%;z-index:-1}
-#route path {stroke:var(--ink);stroke-width:max(2px,.14vw);stroke-dasharray:6 9;stroke-linecap:round;fill:none}
-#route .ink {stroke:var(--dawn);stroke-width:max(3px,.2vw);stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .45s ease}
-#skier {top:0;left:0;z-index:2;will-change:transform;opacity:0;width:clamp(94px,8.7vw,200px);aspect-ratio:140/156}
+.scenery {position:sticky;top:0;z-index:-2;height:100svh;margin-bottom:-100svh;overflow:hidden;pointer-events:none}
+.peaks,.pines {position:absolute;inset:0;background:no-repeat center bottom / 100% auto;will-change:transform}
+.peaks {background-image:url('../public/peaks.svg');bottom:6vh;opacity:.12}
+.pines {background-image:url('../public/pines.svg');bottom:-16vh;opacity:.14}
+#route {top:0;left:0;overflow:hidden;z-index:-1;width:100%;stroke:#54667580;stroke-width:clamp(1px,.095vw,2px);stroke-linejoin:round;stroke-linecap:round;fill:none}
+#route .ink {stroke:var(--dawn);stroke-width:clamp(1.6px,.13vw,3px);stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .45s ease}
+#skier {top:0;left:0;z-index:2;will-change:transform;opacity:0;width:var(--rider);aspect-ratio:140/172}
 #skier img {width:100%;height:100%;filter:drop-shadow(0 0 6px var(--snow))}
 .spray {position:absolute;inset:0;opacity:0;color:#99a7b1}
 .mission {min-height:100svh;padding:max(18svh,clamp(104px,10vw,225px)) 0;display:flex;align-items:center;scroll-margin-top:0;outline:none}
@@ -92,7 +95,8 @@ header.on-trail::before {opacity:1}
 .mission:nth-child(even) .panel {grid-template-columns:54% 39%;margin:0 7vw 0 0;grid-template-areas:'heading art' 'actions art'}
 .heading {grid-area:heading;align-self:end}
 .actions {grid-area:actions;align-self:start}
-figure {grid-area:art;background:#fffcf5;padding:clamp(10px,1vw,24px);box-shadow:0 1px 3px #10161d1a,0 10px 24px #10161d1f;transform:rotate(-2deg)}
+figure {grid-area:art;background:linear-gradient(115deg,#fffdf8,#fbf6eb),#fffdfa;padding:clamp(10px,1vw,24px);box-shadow:inset 0 0 0 1px #fffdf9,0 1px 2px #49321824,0 .4em .75em #4932180d,0 1.3em 2em -.6em #33220e26;transform:rotate(-2deg)}
+figure::after {content:'';position:absolute;inset:0;pointer-events:none;background:url('../public/grain.svg');opacity:.08;mix-blend-mode:multiply}
 .mission:nth-child(even) figure {transform:rotate(2deg)}
 figure img {width:100%;height:auto;aspect-ratio:2/3;object-fit:cover}
 figcaption {text-align:center;padding:1em .3em .4em;font:italic clamp(23px,1.85vw,42px)/1.1 var(--serif);text-wrap:balance}
@@ -120,10 +124,22 @@ input[type=checkbox] {margin:0;width:1.3em;height:1.3em;flex:none;accent-color:v
 .counter input {width:3.1em;background:none;border:none;font:2.2rem var(--serif);text-align:center;appearance:textfield}
 .counter input::-webkit-inner-spin-button {appearance:none}
 
-#finish {position:relative;text-align:center;min-height:max(100svh,610px);display:flex;align-items:center;flex-direction:column;justify-content:center;gap:1.7rem;isolation:isolate}
+#finish {position:relative;text-align:center;min-height:max(100svh,640px);display:flex;align-items:center;flex-direction:column;justify-content:center;gap:1.35rem;isolation:isolate;padding:8rem 0 6rem}
+#closing {max-width:14em;width:90%;font-size:clamp(48px,5.5vw,132px)}
+#gate {width:min(51vw,73svh);position:relative;margin-left:var(--rider);margin-bottom:1.6rem}
+#gate svg {width:100%;overflow:visible}
+#gate .fabric,#gate .wave {transform-origin:50% 30%}
+#gate .fabric {transform:scaleY(.74) translateY(12px);transition:transform .5s cubic-bezier(.18,.8,.27,1.5)}
+#gate.arrived .fabric {transform:none}
+.sparkles {position:absolute;inset:0;pointer-events:none;container-type:inline-size}
+.sparkles i {position:absolute;top:37%;left:50%;width:clamp(5px,1vw,17px);aspect-ratio:1;opacity:0}
+.sparkles i::after {content:'';position:absolute;inset:0;background:var(--dawn);border-radius:50%}
+.sparkles i:nth-child(odd)::after {background:#fff;box-shadow:0 0 12px 2px #f9af3499}
+.sparkles i:nth-child(3n)::after {clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);scale:1.8}
 #finish .save {font-size:.95rem}
 #finish a {padding:1em 0}
-.sun {position:absolute;top:21%;left:50%;transform:translate(-50%,-50%);width:12vw;min-width:110px;aspect-ratio:1;z-index:-1;border-radius:50%;opacity:calc(.14 + var(--progress)*.68);background:var(--dawn);box-shadow:0 0 6vw 2vw #e8a33d88;transition:opacity .45s}
+.sun {position:absolute;inset:-65% -15% -35%;z-index:-1;opacity:calc(.1 + var(--progress)*.32);background:radial-gradient(ellipse, #f9b344,transparent 69%);transition:opacity .45s}
+.complete .sun {opacity:.88}
 #ridge {pointer-events:none;z-index:-1;position:absolute;width:min(65vw,105vh);left:-2vw;bottom:-2px;mask-image:linear-gradient(to right,#000 40%,transparent 98%)}
 #status:not(:empty) {position:fixed;bottom:2em;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;background:var(--ink);color:var(--snow);border-radius:8px;z-index:11;padding:12px 18px}
 
@@ -144,7 +160,9 @@ input[type=checkbox] {margin:0;width:1.3em;height:1.3em;flex:none;accent-color:v
   .brand svg {width:32px}
   .tools {font-size:12px;gap:7px}
   .save {padding:0 1.1em}
-  #stops {display:none}
+  #stops {top:60px}
+  #stops a {height:32px}
+  header.on-trail::before {bottom:-42%;background:linear-gradient(var(--snow) 82%,transparent)}
   #summit>img {height:85%;object-fit:cover;object-position:56% bottom;mask-image:linear-gradient(transparent,#000 21%)}
   .intro {top:17%}
   #title {font-size:15vw}
@@ -153,8 +171,10 @@ input[type=checkbox] {margin:0;width:1.3em;height:1.3em;flex:none;accent-color:v
   .begin span {width:38px;height:38px}
   .bars {gap:3px}
   .bars i {width:.68em}
-  #skier {width:min(17vw,88px)}
-  .mission {padding:clamp(115px,16svh,180px) 0}
+  #course {--rider:min(17vw,88px)}
+  .peaks {bottom:24vh;background-size:100% 65vw;opacity:.17}
+  .pines {bottom:-4vh;background-size:100% 55vw;opacity:.17}
+  .mission {padding:clamp(max(115px,20vw),16svh,180px) 0}
   .panel,.mission:nth-child(even) .panel {display:flex;flex-direction:column;gap:20px;width:75vw;margin:0 0 0 5vw}
   .mission:nth-child(even) .panel {margin:0 5vw 0 0}
   .heading,.actions {width:100%}
@@ -169,7 +189,8 @@ input[type=checkbox] {margin:0;width:1.3em;height:1.3em;flex:none;accent-color:v
   .steps label {font-size:14px}
   progress {margin-bottom:.4rem}
   #ridge {width:116vw}
-  #finish h2 {font-size:11vw}
+  #gate {width:74vw}
+  #finish h2 {font-size:12vw;max-width:7.6em}
 }
 @media (max-width:360px) {
   .brand span,.bars {display:none}
@@ -177,9 +198,29 @@ input[type=checkbox] {margin:0;width:1.3em;height:1.3em;flex:none;accent-color:v
 }
 @media (prefers-reduced-motion:no-preference) {
   html {scroll-behavior:smooth}
+  .flakes {position:absolute;inset:-150px 0 0;background:radial-gradient(circle at 18% 72%,#fff 1.5px,transparent 2.4px),radial-gradient(circle at 60% 24%,#7794a844 1px,transparent 1.9px),radial-gradient(circle at 85% 52%,#fffc 1px,transparent 2px);background-size:240px 150px,185px 150px,163px 150px;animation:fall 12s linear infinite}
+  .panel.in-view :is(h2,.scene,figure,.actions) {animation:arrive .35s cubic-bezier(.17,.7,.24,1) backwards}
+  .panel.in-view .scene {animation-delay:50ms}
+  .panel.in-view figure {animation-delay:100ms}
+  .panel.in-view .actions {animation-delay:150ms}
+  .panel:focus-within :is(h2,.scene,figure,.actions) {opacity:1!important;translate:none!important}
+  .arrived .sparkles i {animation:spark .74s cubic-bezier(.13,.66,.27,1) both}
+  .complete .arrived .wave {animation:ripple 4.6s ease-in-out infinite}
+}
+@keyframes fall {to {transform:translate3d(0,150px,0)}}
+@keyframes arrive {from {opacity:0;translate:0 13px}}
+@keyframes spark {
+  from {opacity:0;transform:scale(.5)}
+  30% {opacity:1}
+  to {opacity:0;transform:translate(var(--dx),var(--dy)) scale(.65)}
+}
+@keyframes ripple {
+  0%,100% {transform:skewY(-.42deg)}
+  50% {transform:skewY(.42deg) scaleY(1.035)}
 }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after {transition:none!important;animation:none!important;scroll-behavior:auto!important}
-  .spray {display:none}
+  .spray,.sparkles,.flakes {display:none}
+  #gate .fabric {transform:none}
   progress::-webkit-progress-value {transition:none}
 }

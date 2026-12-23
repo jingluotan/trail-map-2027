@@ -132,6 +132,9 @@ function renderProgress() {
   $('#total').textContent = summary
   $('.bars').innerHTML = goals.map((_, i) => '<i class="' + (i < complete ? 'lit' : '') + '"></i>').join('')
   $('#finish').style.setProperty('--progress', sum / goals.length)
+  $('#finish').classList.toggle('complete', complete === goals.length)
+  const runout = $('[data-for="finish"]')
+  if (runout) runout.style.strokeDashoffset = 1 - sum / goals.length
 }
 
 function change(goal) {

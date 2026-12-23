@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { restore, save, reset, chronological, postcardLayout, progress } from '../src/map.js'
-import { pose, leg } from '../src/descent.js'
+import { pose, leg, tracks } from '../src/descent.js'
 
 const { goals } = JSON.parse(readFileSync(new URL('../copy/copy.json', import.meta.url)))
 const read = data => restore(goals, { getItem: () => JSON.stringify(data) })
@@ -90,4 +90,30 @@ test('reduced motion snaps to stops with no banking or snow', () => {
     assert.equal(sample.lean, 0)
     assert.equal(sample.spray, 0)
   }
+})
+
+test('ski tracks stay paired across mission joins and bank around the centerline', () => {
+  const gap = 22
+  const [left, right] = tracks(legs[1], gap)
+  assert.ok(left.startsWith('M339 500V840'))
+  assert.ok(right.startsWith('M361 500V840'))
+  assert.ok(left.endsWith('29.00 1160.00V1500'))
+  assert.ok(right.endsWith('51.00 1160.00V1500'))
+  const points = d => d.split('L').slice(1).map(pair => pair.split('V')[0].split(' ').map(Number))
+  const a = points(left), b = points(right)
+  for (const [i, [x, y]] of a.entries()) {
+    const [u, v] = b[i]
+    assert.ok(Math.abs(Math.hypot(x - u, y - v) - gap) < .02)
+    assert.ok(x < u)
+  }
+})
+
+test('the finish skid settles beside the gate and retraces exactly', () => {
+  const run = [leg({x:40, y:1500, exit:1820}, {x:65, y:2100, enter:2100, id:'finish'})]
+  const approach = pose(run, 1900)
+  assert.ok(approach.spray > 0 && approach.lean < 0)
+  assert.deepEqual(pose(run, 2100), {x:65, y:2100, lean:-13, spray:0})
+  assert.deepEqual(pose(run, 2500), pose(run, 2100))
+  assert.deepEqual(pose(run, 1900), approach)
+  assert.deepEqual(pose(run, 2100, true), {x:65, y:2100, lean:0, spray:0})
 })
