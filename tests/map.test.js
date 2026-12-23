@@ -2,7 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { restore, save, reset, chronological, postcardLayout, progress } from '../src/map.js'
-import { pose, leg, tracks } from '../src/descent.js'
+import { pose, leg, tracks, crossed } from '../src/descent.js'
+import { displayFor } from '../src/fireworks.js'
 
 const { goals } = JSON.parse(readFileSync(new URL('../copy/copy.json', import.meta.url)))
 const read = data => restore(goals, { getItem: () => JSON.stringify(data) })
@@ -108,12 +109,35 @@ test('ski tracks stay paired across mission joins and bank around the centerline
   }
 })
 
-test('the finish skid settles beside the gate and retraces exactly', () => {
-  const run = [leg({x:40, y:1500, exit:1820}, {x:65, y:2100, enter:2100, id:'finish'})]
-  const approach = pose(run, 1900)
-  assert.ok(approach.spray > 0 && approach.lean < 0)
-  assert.deepEqual(pose(run, 2100), {x:65, y:2100, lean:-13, spray:0})
-  assert.deepEqual(pose(run, 2500), pose(run, 2100))
-  assert.deepEqual(pose(run, 1900), approach)
-  assert.deepEqual(pose(run, 2100, true), {x:65, y:2100, lean:0, spray:0})
+test('both tracks straighten before the gate and the skier brakes beyond the line', () => {
+  const stop = {id:'finish', x:195, enter:1850, line:2010, y:2060, scrollEnd:1990}
+  const run = [leg({x:39, y:1500, exit:1720}, stop)]
+  const [left, right] = tracks(run[0], 10)
+  assert.ok(left.endsWith('190.00 1850.00V2060'))
+  assert.ok(right.endsWith('200.00 1850.00V2060'))
+  const samples = Array.from({length:491}, (_, i) => pose(run, 1500 + i))
+  for (const [i, p] of samples.entries()) {
+    if (p.y >= stop.enter) assert.equal(p.x, stop.x)
+    if (p.y >= stop.enter && p.y <= stop.line) assert.equal(p.lean, 0)
+    if (i) assert.ok(p.y >= samples[i - 1].y)
+  }
+  assert.ok(samples.some(p => p.y > stop.line && p.lean > 20 && p.spray > .9))
+  const parked = {x:195, y:2060, lean:0, spray:0}
+  assert.deepEqual(samples.at(-1), parked)
+  assert.deepEqual(pose(run, stop.scrollEnd, true), parked)
+  for (let i = 490; i >= 0; i--) assert.deepEqual(pose(run, 1500 + i), samples[i])
+})
+
+test('a fresh descent replays the show while bounce at the stripe does not', () => {
+  let active = false
+  const sequence = [-25, -1, 0, 2, -1, 1, -6, 8, -15, 0]
+  assert.deepEqual(sequence.map(distance => active = crossed(active, distance)),
+    [false, false, true, true, true, true, true, true, false, true])
+})
+
+test('the firework display grows with each completed goal', () => {
+  const levels = Array.from({length:7}, (_, n) => displayFor(n))
+  assert.deepEqual(levels.map(level => level.count), [3, 3, 3, 4, 4, 4, 5])
+  assert.ok(levels.every((level, i) => !i || level.size > levels[i - 1].size))
+  assert.equal(levels.at(-1).size, 1)
 })

@@ -1,12 +1,14 @@
 import { months, clamp, progress, chronological, save, reset, restore } from './map.js'
 import { mountains, placeholder, paper } from './art.js'
 import { runCourse } from './descent.js'
+import { prepareFireworks } from './fireworks.js'
 import { wallpaper } from './wallpaper.js'
 
 const $ = s => document.querySelector(s)
 const { board, goals } = await fetch('copy/copy.json').then(r => r.json())
 const state = restore(goals)
 const sections = new Map()
+const showFireworks = prepareFireworks($('.fireworks'))
 const imageFor = goal => 'public/img/' + goal.id + '.webp'
 const monthNames = months.map((_, i) => new Date(2027, i, 1).toLocaleString('en-US', { month: 'long' }))
 let notice
@@ -133,6 +135,7 @@ function renderProgress() {
   $('.bars').innerHTML = goals.map((_, i) => '<i class="' + (i < complete ? 'lit' : '') + '"></i>').join('')
   $('#finish').style.setProperty('--progress', sum / goals.length)
   $('#finish').classList.toggle('complete', complete === goals.length)
+  showFireworks(complete)
   const runout = $('[data-for="finish"]')
   if (runout) runout.style.strokeDashoffset = 1 - sum / goals.length
 }

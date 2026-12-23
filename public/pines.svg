@@ -14,7 +14,6 @@
       <use href="#fir" transform="translate(220 224) scale(.7)"/>
       <use href="#fir" transform="translate(256 234) scale(.76)"/>
       <use href="#fir" transform="translate(296 268) scale(.62)"/>
-      <path d="M-10 225Q146 326 412 376M0 244q125 60 195 73m-72-1 127 26m-82-1 71 12"/>
     </g>
   </defs>
   <use href="#stand" transform="translate(-36 28)"/>

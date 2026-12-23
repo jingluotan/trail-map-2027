@@ -25,7 +25,7 @@ Open [the summit](http://127.0.0.1:8080/) or [the cover](http://127.0.0.1:8080/c
 
 `copy/copy.json` supplies the board title, subtitle and six missions. Each goal ID selects its portrait in `public/img/` for the panel and wallpaper. Local SVG postcards stand in for unavailable portraits. The typefaces and their OFL licenses are in `public/fonts/`.
 
-[Illustration prompts](prompts/images.md) cover the six scenes, the 1600 × 900 cover and the 1920 × 1080 dawn panorama. [The skier](public/skier.svg) leaves a pair of tracks that turn amber with progress. See the [finish checks and captures](docs/round4-checks.md) and [recorded finish](docs/screens/round4-finish.mp4).
+[Illustration prompts](prompts/images.md) cover the six scenes, the 1600 × 900 cover and the 1920 × 1080 dawn panorama. [The skier](public/skier.svg) leaves a pair of tracks that turn amber with progress. See the [finish checks and captures](docs/round5-checks.md) and [recorded finish](docs/screens/round5-finish.mp4).
 
 ## GitHub Pages
 

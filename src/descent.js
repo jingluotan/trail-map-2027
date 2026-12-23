@@ -23,27 +23,37 @@ export function leg(from, to) {
   return { from, to, start: from.exit, end: to.enter }
 }
 
+// Re-arm only after a clear reverse crossing. Small trackpad bounce at the
+// stripe must not restart the two-second display.
+export function crossed(previous, distance) {
+  return distance >= (previous ? -12 : 0)
+}
+
 export function pose(legs, center, reduced) {
   const current = legs.find(part => center < part.to.y) ?? legs.at(-1)
   const { from, to, start, end } = current
-  const t = clamp((center - from.y) / (to.y - from.y))
+  const final = to.id === 'finish'
+  const t = clamp((center - from.y) / ((to.scrollEnd ?? to.y) - from.y))
   if (reduced) {
     const stop = t < .5 ? from : to
     return { x: stop.x, y: stop.y, lean: 0, spray: 0 }
   }
   // A short pause at each stop, driven entirely by scroll distance.
-  const travel = clamp((t - .075) / .85)
-  const y = from.y + (to.y - from.y) * (travel - Math.sin(2 * Math.PI * travel) / (2 * Math.PI) * .45)
+  const travel = clamp((t - .075) / (final ? .9 : .85))
+  const y = from.y + (to.y - from.y) * (travel - Math.sin(2 * Math.PI * travel) / (2 * Math.PI) * (final ? .23 : .45))
   const turn = clamp((y - start) / (end - start))
   const x = from.x + (to.x - from.x) * smooth(turn)
   const bank = 4 * turn * (1 - turn)
-  const skid = to.id === 'finish' ? smooth(clamp((turn - .64) / .36)) : 0
-  const lean = -Math.sign(to.x - from.x) * (38 * bank + 13 * skid)
-  return { x, y, lean: lean || 0, spray: Math.max(bank, 4 * skid * (1 - skid)) }
+  const brake = final ? clamp((y - to.line) / (to.y - to.line)) : 0
+  const skid = 4 * brake * (1 - brake)
+  const lean = -Math.sign(to.x - from.x) * 38 * bank + 23 * skid
+  return { x, y, lean: lean || 0, spray: Math.max(bank, skid) }
 }
 
 export function runCourse(course, refresh) {
   const skier = document.querySelector('#skier')
+  const moving = skier.querySelector('img')
+  const stopped = skier.querySelector('.stopped')
   const spray = skier.querySelector('.spray')
   const route = document.querySelector('#route')
   const tracksLayer = route.querySelector('#tracks')
@@ -57,14 +67,7 @@ export function runCourse(course, refresh) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const mobile = matchMedia('(max-width: 800px)')
   let geometry, frame = 0, scroll = scrollY, dirty = true, active = -1
-  for (let n = 0; n < 20; n++) {
-    const spark = document.createElement('i')
-    const angle = n * 2.4
-    spark.style.setProperty('--dx', Math.cos(angle) * (32 + n % 4 * 11) + 'cqw')
-    spark.style.setProperty('--dy', Math.sin(angle) * (18 + n % 3 * 7) + 'cqw')
-    spark.style.animationDelay = (n % 5) * 29 + 'ms'
-    gate.querySelector('.sparkles').append(spark)
-  }
+  let arrived = false
 
   function measure() {
     const rect = course.getBoundingClientRect()
@@ -75,7 +78,7 @@ export function runCourse(course, refresh) {
     const stops = panels.map((panel, index) => {
       const box = panel.getBoundingClientRect()
       const y = box.top - rect.top + box.height / 2
-      const lane = mobile.matches ? Math.min(60, width * .096) : width * .209
+      const lane = mobile.matches ? Math.min(64, width * .1) : width * .209
       const x = index % 2 ? lane : width - lane
       // Finish the turn before the text starts, even when a heading wraps.
       const enter = panel.querySelector('.heading').getBoundingClientRect().top - rect.top - margin
@@ -84,12 +87,19 @@ export function runCourse(course, refresh) {
       return { x, y, enter, exit, panel, half: box.height / 2, id: panel.parentElement.id }
     })
     const banner = gate.getBoundingClientRect()
-    const end = banner.bottom - rect.top - skier.offsetHeight * .5
-    const stop = { x: banner.left - size * .42, y: end, enter: end, id: 'finish' }
+    const checks = gate.querySelector('.finish-line').getBoundingClientRect()
+    const line = checks.top - rect.top + checks.height / 2
+    // Finish the carve before the gate, then travel vertically to the runout.
+    // Map the remaining scroll range to this leg, even on short screens.
+    const stop = {
+      x: width / 2, y: line + size * .8, line, id: 'finish',
+      enter: Math.max(stops.at(-1).exit + width * .11, banner.top - rect.top - height * .31),
+      scrollEnd: rect.height - height * .48
+    }
     const origin = { x: width / 2, y: 0, exit: 0 }
     const all = [origin, ...stops, stop]
     const legs = all.slice(1).map((point, i) => leg(all[i], point))
-    geometry = { top: rect.top + scrollY, height, legs, stops, length: rect.height, end }
+    geometry = { top: rect.top + scrollY, height, legs, stops, length: rect.height, stop }
     route.style.height = height * 1.5 + 'px'
     tracksLayer.innerHTML = legs.map(part => {
       const pair = tracks(part, size * .17).map(d => '<path pathLength="1" d="' + d + '"/>').join('')
@@ -103,7 +113,7 @@ export function runCourse(course, refresh) {
   function draw() {
     frame = 0
     if (dirty) measure()
-    const { top, height, legs, stops, length, end } = geometry
+    const { top, height, legs, stops, length, stop } = geometry
     const center = scroll - top + height * .52
     const departure = reduced.matches ? 0 : scroll / top
     summit.style.opacity = 1 - clamp((departure - .32) / .34)
@@ -111,6 +121,10 @@ export function runCourse(course, refresh) {
     const { x, y, lean, spray: amount } = pose(legs, center, reduced.matches)
     skier.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) translate(-50%,-50%) rotate(' + lean + 'deg)'
     skier.style.opacity = reduced.matches ? Number(y > 0) : clamp(center / (height * .13))
+    const settled = smooth(clamp(((y - stop.line) / (stop.y - stop.line) - .52) / .46))
+    stopped.style.opacity = settled
+    moving.style.opacity = 1 - settled
+    skier.classList.toggle('braking', y > stop.line + (stop.y - stop.line) * .48)
     spray.style.opacity = amount
     // Only the visible snow behind the skier needs a surface, even on long runs.
     const offset = y - height * 1.5
@@ -119,7 +133,8 @@ export function runCourse(course, refresh) {
     const drift = reduced.matches ? 0 : clamp((scroll - top) / (length - height)) - .5
     peaks.style.transform = 'translateY(' + -drift * 18 + 'vh)'
     pines.style.transform = 'translateY(' + -drift * 37 + 'vh)'
-    gate.classList.toggle('arrived', y >= end - 1)
+    arrived = crossed(arrived, y - stop.line)
+    gate.classList.toggle('arrived', arrived)
     for (const stop of stops) {
       const distance = stop.y - center
       stop.panel.classList.toggle('in-view', distance < stop.half + height * .48 && distance > -stop.half - height * .52)
