@@ -1,6 +1,8 @@
-import { months, clamp, progress, chronological, save, reset, restore } from './map.js'
+import { months, clamp, progress, chronological, save, reset, restore, thresholds,
+  countdown, nextStep, yearStats, loadNote, saveNote, noteLimit } from './map.js'
 import { mountains, placeholder, paper } from './art.js'
 import { runCourse } from './descent.js'
+import { trailside } from './trailside.js'
 import { prepareFireworks } from './fireworks.js'
 import { wallpaper } from './wallpaper.js'
 
@@ -25,6 +27,10 @@ function persist() {
 $('#title').append(board.title.slice(0, -4), document.createElement('em'))
 $('#title em').textContent = board.title.slice(-4)
 $('#subtitle').textContent = board.subtitle
+$('#lede').textContent = board.intro
+for (const facts of document.querySelectorAll('.facts')) facts.textContent = board.facts
+$('#sofar-title').textContent = board.so_far.title
+for (const term of document.querySelectorAll('[data-copy]')) term.textContent = board.so_far[term.dataset.copy]
 $('#ridge').innerHTML = mountains()
 $('.paper').innerHTML = paper
 
@@ -65,6 +71,9 @@ function mission(goal) {
     }
   }
   section.querySelector('.scene').textContent = goal.scene
+  section.querySelector('.why .caps').textContent = board.labels.why
+  section.querySelector('.why .reason').textContent = goal.why
+  section.querySelector('.next .caps').textContent = board.labels.next
   section.querySelector('figcaption').textContent = goal.phrase
   const image = section.querySelector('img')
   image.onerror = () => { image.onerror = null; image.src = placeholder(goal.id) }
@@ -75,6 +84,7 @@ function mission(goal) {
   select.onchange = () => {
     item.month = Number(select.value)
     reorder(section)
+    renderProgress()
     persist()
     announce(goal.title + ' moved to ' + monthNames[item.month])
   }
@@ -86,7 +96,7 @@ function mission(goal) {
     const box = document.createElement('input')
     box.type = 'checkbox'
     if (goal.progress) {
-      const at = Number(text.match(/\d+/)[0])
+      const at = thresholds(goal)[i]
       box.dataset.at = at
       label.title = 'Check to set the count to ' + at + ', uncheck to set it to ' + (at - 1)
       box.setAttribute('aria-description', label.title)
@@ -105,6 +115,12 @@ function mission(goal) {
   return section
 }
 
+function when(goal, item) {
+  const { kind, days } = countdown(goal, item)
+  const text = kind === 'ahead' && days === 1 ? board.countdown.ahead_one : board.countdown[kind]
+  return { kind, text: text.replace('{n}', days) }
+}
+
 function renderProgress() {
   let sum = 0, complete = 0
   for (const goal of goals) {
@@ -113,6 +129,12 @@ function renderProgress() {
     const { amount, total, label, fraction, stamp } = progress(goal, item)
     section.querySelector('output').value = label
     section.querySelector('.tracker span').textContent = stamp || (goal.progress ? 'People helped' : 'Milestones')
+    const chip = section.querySelector('.when')
+    const { kind, text } = when(goal, item)
+    chip.textContent = text
+    chip.dataset.kind = kind
+    section.querySelector('.next .step').textContent = nextStep(goal, item) ?? board.labels.finished
+    section.querySelector('.next').classList.toggle('clear', !nextStep(goal, item))
     const meter = section.querySelector('progress')
     meter.max = total
     meter.value = amount
@@ -133,6 +155,11 @@ function renderProgress() {
   $('#reached').textContent = summary
   $('#total').textContent = summary
   $('.bars').innerHTML = goals.map((_, i) => '<i class="' + (i < complete ? 'lit' : '') + '"></i>').join('')
+  const stats = yearStats(goals, state)
+  for (const value of document.querySelectorAll('[data-stat]')) {
+    const key = value.dataset.stat
+    value.textContent = key.endsWith('Total') ? '/ ' + stats[key] : stats[key]
+  }
   $('#finish').style.setProperty('--progress', sum / goals.length)
   $('#finish').classList.toggle('complete', complete === goals.length)
   showFireworks(complete)
@@ -157,6 +184,7 @@ function arrange() {
     const number = String(i + 1).padStart(2, '0')
     section.querySelector('.number').textContent = 'Mission ' + number
     section.querySelector('select').value = month
+    section.dataset.month = month
     $('#missions').append(section)
     const link = document.createElement('a')
     link.href = '#' + goal.id
@@ -184,9 +212,27 @@ function reorder(anchor) {
 for (const goal of goals) sections.set(goal.id, mission(goal))
 arrange()
 renderProgress()
-const resize = runCourse($('#course'), renderProgress)
+const resize = runCourse($('#course'), renderProgress, trailside($('#trailside')))
 if (location.hash && sections.has(location.hash.slice(1))) {
   sections.get(location.hash.slice(1)).scrollIntoView({ block: 'center' })
+}
+
+const note = $('#note')
+note.maxLength = noteLimit
+note.placeholder = board.note.placeholder
+$('.note label').textContent = board.note.label
+note.value = loadNote()
+function noteCount() { $('#note-length').textContent = note.value.length + ' / ' + noteLimit }
+noteCount()
+let noteTimer
+note.oninput = () => {
+  noteCount()
+  try {
+    saveNote(note.value)
+    $('#note-saved').textContent = board.note.saved
+    clearTimeout(noteTimer)
+    noteTimer = setTimeout(() => { $('#note-saved').textContent = '' }, 1800)
+  } catch { announce('Storage unavailable. Your note lasts until you leave this page.') }
 }
 
 function menu(open) {
@@ -212,7 +258,7 @@ for (const saveButton of document.querySelectorAll('.save')) {
   saveButton.onclick = async () => {
     for (const button of document.querySelectorAll('.save')) button.disabled = true
     try {
-      await wallpaper(board, goals, structuredClone(state), imageFor)
+      await wallpaper(board, goals, structuredClone(state), imageFor, note.value.trim())
       announce('Wallpaper saved · 1170 × 2532')
     } catch {
       announce('Could not save the wallpaper. Please try again.')

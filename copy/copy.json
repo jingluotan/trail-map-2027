@@ -2,7 +2,33 @@
   "board": {
     "title": "Trail Map 2027",
     "subtitle": "Keyu's year, one run at a time.",
-    "today_label": "You are here"
+    "today_label": "You are here",
+    "intro": "Six things I want from 2027, laid out as one long run. When I tick something off, the trail behind me turns amber.",
+    "facts": "6 missions · 12 months · 1 run",
+    "labels": {
+      "why": "Why it matters",
+      "next": "Next step",
+      "finished": "All four done. Enjoy it."
+    },
+    "countdown": {
+      "ahead": "in {n} days",
+      "ahead_one": "tomorrow",
+      "now": "this month",
+      "late": "still going",
+      "done": "done"
+    },
+    "so_far": {
+      "title": "2027 so far",
+      "goals": "Goals reached",
+      "milestones": "Milestones ticked",
+      "people": "People helped",
+      "days": "Days left in 2027"
+    },
+    "note": {
+      "label": "Note to future me",
+      "placeholder": "One line for December me. It prints on the wallpaper too.",
+      "saved": "Saved on this device"
+    }
   },
   "goals": [
     {
@@ -10,6 +36,7 @@
       "month": "2027-05",
       "title": "Graduate from JHU",
       "scene": "Walking the JHU stage in May with my M.S.E. in Computer Science, family watching on FaceTime.",
+      "why": "My family has followed this degree from the other side of a screen. I want them to see me finish it properly.",
       "phrase": "I finished what I came here to do.",
       "milestones": [
         "Register for the last semester",
@@ -24,6 +51,7 @@
       "month": "2027-03",
       "title": "Get a PhD offer",
       "scene": "Opening an email that starts with \"Congratulations\" and reading it twice before telling anyone.",
+      "why": "I like the open problems more than the grades. A PhD buys me years to stay with one question.",
       "phrase": "I get to keep asking the question.",
       "milestones": [
         "Submit every application",
@@ -38,6 +66,7 @@
       "month": "2027-02",
       "title": "Ski Colorado with friends",
       "scene": "Last run of the day in Colorado, legs burning, friends already waiting at the bottom.",
+      "why": "Everything else on this board is work. I want one weekend that is only snow and friends.",
       "phrase": "I stopped planning and booked the trip.",
       "milestones": [
         "Pick a weekend that works for everyone",
@@ -52,6 +81,7 @@
       "month": "2027-09",
       "title": "Publish a top-tier paper",
       "scene": "Finding my name on the accepted list at a top-tier conference, for work on checking LLM reasoning one step at a time.",
+      "why": "A result only counts once strangers have tried to break it. Peer review is the honest test of my work.",
       "phrase": "I checked every step, and it held.",
       "milestones": [
         "Finish the experiments",
@@ -66,6 +96,7 @@
       "month": "2027-06",
       "title": "Land a summer internship",
       "scene": "First Monday of my summer internship, new badge on, laptop still half set up.",
+      "why": "I want to see how research turns into something people use, with engineers who are better than me checking my work.",
       "phrase": "I showed up ready to learn fast.",
       "milestones": [
         "Update resume and portfolio",
@@ -80,6 +111,7 @@
       "month": "2027-12",
       "title": "Build for 100 people",
       "scene": "Person number 100 sends me the link to the site we built together, and it works on their phone.",
+      "why": "Code only matters once someone uses it. A hundred real people is a number I can't fake.",
       "phrase": "I build things people actually use.",
       "milestones": [
         "Help the first 10",

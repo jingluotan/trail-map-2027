@@ -45,9 +45,14 @@
       <div class="intro">
         <h1 id="title"></h1>
         <p id="subtitle"></p>
+        <p id="lede"></p>
+        <p class="facts caps"></p>
       </div>
       <div class="hero-foot">
-        <a class="begin caps" href="#ski"><span aria-hidden="true">↓</span> Scroll to ski</a>
+        <div class="start">
+          <p class="facts caps" id="facts"></p>
+          <a class="begin caps" href="#ski"><span aria-hidden="true">↓</span> Scroll to ski</a>
+        </div>
         <div class="summary caps"><span class="bars"></span><span id="reached"></span></div>
       </div>
     </section>
@@ -58,6 +63,7 @@
         <div class="pines"></div>
         <div class="flakes"></div>
       </div>
+      <div id="trailside" aria-hidden="true"></div>
       <svg id="route" aria-hidden="true"><g id="tracks"></g></svg>
       <div id="skier" aria-hidden="true">
         <img src="public/skier.svg" alt="">
@@ -79,6 +85,17 @@
         </svg>
       </div>
       <div id="missions"></div>
+      <section id="sofar" aria-labelledby="sofar-title">
+        <div class="strip">
+          <h2 class="caps" id="sofar-title"></h2>
+          <dl>
+            <div><dt data-copy="goals"></dt><dd><b data-stat="goals"></b><small data-stat="goalTotal"></small></dd></div>
+            <div><dt data-copy="milestones"></dt><dd><b data-stat="milestones"></b><small data-stat="milestoneTotal"></small></dd></div>
+            <div><dt data-copy="people"></dt><dd><b data-stat="people"></b><small data-stat="peopleTotal"></small></dd></div>
+            <div><dt data-copy="days"></dt><dd><b data-stat="days"></b><small></small></dd></div>
+          </dl>
+        </div>
+      </section>
       <section id="finish" aria-labelledby="closing">
         <div id="gate">
           <div class="sun" aria-hidden="true"></div>
@@ -120,6 +137,11 @@
         </div>
         <p class="caps" id="total" aria-live="polite"></p>
         <h2 id="closing">See you at the bottom of 2027.</h2>
+        <div class="note">
+          <label class="caps" for="note"></label>
+          <textarea id="note" rows="3" maxlength="140" spellcheck="true" aria-describedby="note-count"></textarea>
+          <p class="caps" id="note-count"><span id="note-saved"></span><span id="note-length"></span></p>
+        </div>
         <button class="save">Save wallpaper</button>
         <a href="#summit" class="caps">Back to the summit ↑</a>
         <div id="ridge" aria-hidden="true"></div>
@@ -136,12 +158,15 @@
           </div>
           <h2></h2>
           <p class="scene"></p>
+          <p class="why"><span class="caps"></span><span class="reason"></span></p>
         </div>
         <figure>
           <img width="1024" height="1536" loading="lazy" alt="">
           <figcaption></figcaption>
+          <span class="when caps"></span>
         </figure>
         <div class="actions">
+          <p class="next"><span class="caps"></span><span class="step"></span></p>
           <div class="tracker"><span class="caps">Milestones</span><output></output></div>
           <progress></progress>
           <div class="steps"></div>

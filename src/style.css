@@ -66,6 +66,10 @@ header.on-trail::before {opacity:1}
 .intro {position:absolute;top:10.5%;left:0;right:0}
 #title {font-size:min(9.3vw,15.8vh)}
 #subtitle {margin-top:1.15em;font-size:clamp(16px,1.3vw,27px);letter-spacing:-.025em}
+#lede {max-width:36em;margin:1.3em auto 0;padding:0 var(--pad);font-size:clamp(15px,1vw,22px);line-height:1.6;color:var(--muted);text-wrap:balance}
+.start {position:relative}
+.facts {position:absolute;left:0;bottom:calc(100% + 1.1em);color:var(--muted);letter-spacing:.2em;white-space:nowrap;text-shadow:0 0 4px var(--snow),0 0 10px var(--snow)}
+.intro .facts {display:none}
 .hero-foot,.summary,.bars {display:flex;align-items:center}
 .hero-foot {position:absolute;bottom:3.2%;left:var(--pad);right:var(--pad);z-index:1;justify-content:space-between}
 .hero-foot:focus-visible,.hero-foot:has(:focus-visible) {opacity:1!important}
@@ -84,6 +88,13 @@ header.on-trail::before {opacity:1}
 .peaks,.pines {position:absolute;inset:0;background:no-repeat center bottom / 100% auto;will-change:transform}
 .peaks {background-image:url('../public/peaks.svg');bottom:6vh;opacity:.12}
 .pines {background-image:url('../public/pines.svg');bottom:-16vh;opacity:.14}
+#trailside {position:absolute;inset:0;z-index:-1;pointer-events:none;color:var(--ink);opacity:.74}
+#trailside>* {position:absolute;top:0;left:0}
+#trailside svg {width:100%;height:100%;overflow:visible}
+#trailside .lift {left:0;width:100%;fill:none;stroke:currentColor;stroke-width:1.1;stroke-linecap:round}
+#trailside .lift path:first-child {stroke-width:1.2;opacity:.8}
+#trailside .chair {will-change:transform}
+#trailside .grove {opacity:.8}
 #route {top:0;left:0;overflow:hidden;z-index:-1;width:100%;stroke:#54667580;stroke-width:clamp(1px,.095vw,2px);stroke-linejoin:round;stroke-linecap:round;fill:none}
 #route .ink {stroke:var(--dawn);stroke-width:clamp(1.6px,.13vw,3px);stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .45s ease}
 #skier {top:0;left:0;z-index:2;will-change:transform;opacity:0;width:var(--rider);aspect-ratio:140/172}
@@ -111,8 +122,19 @@ select:hover {border-color:var(--ink)}
 .eyebrow svg {position:absolute;right:3px;width:1em;top:45%;pointer-events:none}
 h2 {font-size:clamp(43px,4.35vw,108px);text-wrap:balance}
 .heading h2 {margin:.36em 0 .31em}
+.why {margin-top:1.25em;padding-left:1.05em;border-left:2px solid var(--dawn);font-size:clamp(14px,.95vw,22px);line-height:1.55}
+.why .caps {display:block;margin-bottom:.35em;font-size:.68rem}
+.why .reason {color:var(--muted)}
+.when {position:absolute;top:0;left:50%;z-index:1;translate:-50% -55%;rotate:3deg;padding:.45em 1.05em;white-space:nowrap;font-size:.68rem;border:1px solid var(--ink);border-radius:2em;background:var(--snow);box-shadow:0 2px 6px #4932181a}
+.when[data-kind=now] {background:var(--dawn);border-color:var(--dawn)}
+.when[data-kind=done] {background:var(--ink);color:var(--snow)}
+.when[data-kind=done]::before {content:'✓ '}
+.next {display:flex;align-items:baseline;gap:1em;padding:.9em 0;margin-top:1.4em;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.next .caps {flex:none;font-size:.68rem}
+.next .step {font:italic clamp(20px,1.45vw,34px)/1.2 var(--serif)}
+.next.clear .step {color:var(--muted)}
 .scene {font-size:clamp(16px,1.15vw,27px);color:var(--muted);line-height:1.6}
-.tracker {margin:1.9em 0 .6em}
+.tracker {margin:1.3em 0 .6em}
 output {font-size:.88rem;font-weight:550}
 progress {display:block;width:100%;height:5px;appearance:none;background:var(--rule);border:0;border-radius:4px;overflow:hidden;margin-bottom:.85rem}
 progress::-webkit-progress-bar {background:transparent}
@@ -126,6 +148,24 @@ input[type=checkbox] {margin:0;width:1.3em;height:1.3em;flex:none;accent-color:v
 .counter input {width:3.1em;background:none;border:none;font:2.2rem var(--serif);text-align:center;appearance:textfield}
 .counter input::-webkit-inner-spin-button {appearance:none}
 
+#sofar {display:flex;justify-content:flex-end;padding:8svh 0 30svh}
+.strip {width:61vw;margin-right:7vw;padding:1.6em 0 1.8em;border-top:1px solid var(--ink);border-bottom:1px solid var(--rule)}
+#sofar h2 {font:600 .75rem/1.4 Inter,sans-serif;letter-spacing:.16em;margin-bottom:1.3em;display:flex;align-items:center;gap:.85em}
+#sofar h2::before {content:'';width:1.1em;height:1.55em;background:var(--dawn);clip-path:polygon(0 0,100% 24%,14% 55%,14% 100%,0 100%)}
+.strip dl {display:grid;grid-template-columns:repeat(4,1fr);margin:0}
+.strip dl>div {padding:0 1.2em;border-left:1px solid var(--rule)}
+.strip dl>div:first-child {padding-left:0;border:0}
+.strip dt {font-size:.8rem;color:var(--muted)}
+.strip dd {margin:.35em 0 0;display:flex;align-items:baseline;gap:.3em}
+.strip b {font:400 clamp(46px,4vw,96px)/1 var(--serif);letter-spacing:-.03em}
+.strip small {font-size:.85rem;color:var(--muted)}
+.note {width:min(32em,88vw);margin:clamp(6px,1svh,14px) 0 .4em;display:flex;flex-direction:column;align-items:center;gap:.55em}
+.note label {font-size:.68rem}
+#note {width:100%;height:calc(3 * 1.55em + 2px);resize:none;overflow:auto;border:0;border-bottom:1px solid var(--rule);padding:0 .4em;text-align:center;
+  font:italic clamp(20px,1.45vw,32px)/1.55 var(--serif);background:repeating-linear-gradient(transparent 0 calc(1.55em - 1px),#1c27331a calc(1.55em - 1px) 1.55em);outline-offset:4px}
+#note::placeholder {color:#525b62a8}
+#note-count {width:100%;display:flex;justify-content:space-between;font-size:.62rem;color:var(--muted);min-height:1.4em}
+#note-length {margin-left:auto}
 #finish {
   --span:min(54vw,60svh);
   position:relative;text-align:center;min-height:100svh;padding:calc(max(86px,11svh) + var(--span) * .285) 0 3svh;
@@ -197,6 +237,26 @@ input[type=checkbox] {margin:0;width:1.3em;height:1.3em;flex:none;accent-color:v
   .steps label {font-size:14px}
   progress {margin-bottom:.4rem}
   #ridge {width:min(90vw,42svh);mask-image:linear-gradient(to right,#000 15%,transparent 63%)}
+  #lede {font-size:14px;margin-top:1em;padding:0 8vw}
+
+  /* On phones the skier fills the bottom of the hero: keep text on paper. */
+  #summit>img {height:79%;bottom:max(76px,10svh);mask-image:linear-gradient(transparent,#000 21%,#000 84%,transparent)}
+  .start .facts {display:none}
+  .intro .facts {display:block;position:static;margin-top:1.4em;font-size:9.5px;letter-spacing:.16em}
+  .why {font-size:13.5px;margin-top:.9em}
+  .why .caps,.next .caps {font-size:9.5px}
+  .when {font-size:9px}
+  .next {margin-top:.2em;padding:.7em 0}
+  .next .step {font-size:19px}
+  #sofar {padding:4svh 0 28svh}
+  .strip {width:75vw;margin-right:5vw;padding:1.1em 0 1.2em}
+  #sofar h2 {font-size:10px;margin-bottom:.9em}
+  .strip dl {grid-template-columns:1fr 1fr;row-gap:1em}
+  .strip dl>div:nth-child(3) {padding-left:0;border:0}
+  .strip dt {font-size:11.5px}
+  .strip b {font-size:40px}
+  .strip small {font-size:12px}
+  #note {height:calc(4 * 1.55em + 2px);font-size:19px}
   #finish {--span:min(84vw,50svh);padding-top:calc(104px + var(--span) * .31)}
   #finish h2 {font-size:min(12vw,64px);max-width:7.6em}
 }
@@ -207,11 +267,11 @@ input[type=checkbox] {margin:0;width:1.3em;height:1.3em;flex:none;accent-color:v
 @media (prefers-reduced-motion:no-preference) {
   html {scroll-behavior:smooth}
   .flakes {position:absolute;inset:-150px 0 0;background:radial-gradient(circle at 18% 72%,#fff 1.5px,transparent 2.4px),radial-gradient(circle at 60% 24%,#7794a844 1px,transparent 1.9px),radial-gradient(circle at 85% 52%,#fffc 1px,transparent 2px);background-size:240px 150px,185px 150px,163px 150px;animation:fall 12s linear infinite}
-  .panel.in-view :is(h2,.scene,figure,.actions) {animation:arrive .35s cubic-bezier(.17,.7,.24,1) backwards}
-  .panel.in-view .scene {animation-delay:50ms}
+  .panel.in-view :is(h2,.scene,.why,figure,.actions) {animation:arrive .35s cubic-bezier(.17,.7,.24,1) backwards}
+  .panel.in-view :is(.scene,.why) {animation-delay:50ms}
   .panel.in-view figure {animation-delay:100ms}
   .panel.in-view .actions {animation-delay:150ms}
-  .panel:focus-within :is(h2,.scene,figure,.actions) {opacity:1!important;translate:none!important}
+  .panel:focus-within :is(h2,.scene,.why,figure,.actions) {opacity:1!important;translate:none!important}
   .arrived .fireworks svg {animation:burst 1.5s var(--delay) ease-out both}
   .arrived .trails {animation:fade-trails 1.3s var(--delay) ease-out both}
   .arrived .sparks {animation:embers 1.5s var(--delay) ease-out both}

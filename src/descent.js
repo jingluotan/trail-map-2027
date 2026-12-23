@@ -19,6 +19,13 @@ export function tracks({ from, to, start, end }, gap) {
   })
 }
 
+// Where the centerline sits at a given depth, for placing scenery beside it.
+export function trackX(legs, y) {
+  const part = legs.find(p => y < p.to.y) ?? legs.at(-1)
+  const { from, to, start, end } = part
+  return from.x + (to.x - from.x) * smooth(clamp((y - start) / (end - start)))
+}
+
 export function leg(from, to) {
   return { from, to, start: from.exit, end: to.enter }
 }
@@ -50,7 +57,7 @@ export function pose(legs, center, reduced) {
   return { x, y, lean: lean || 0, spray: Math.max(bank, skid) }
 }
 
-export function runCourse(course, refresh) {
+export function runCourse(course, refresh, scenery) {
   const skier = document.querySelector('#skier')
   const moving = skier.querySelector('img')
   const stopped = skier.querySelector('.stopped')
@@ -84,17 +91,26 @@ export function runCourse(course, refresh) {
       const enter = panel.querySelector('.heading').getBoundingClientRect().top - rect.top - margin
       const actions = panel.querySelector('.actions')
       const exit = box.top - rect.top + actions.offsetTop + actions.offsetHeight + margin
-      return { x, y, enter, exit, panel, half: box.height / 2, id: panel.parentElement.id }
+      const top = box.top - rect.top
+      return { x, y, enter, exit, panel, half: box.height / 2, id: panel.parentElement.id,
+        top, bottom: top + box.height, month: Number(panel.parentElement.dataset.month) }
     })
+    // Hold the last lane past the 2027 so far strip, then carve to the gate.
+    const strip = course.querySelector('#sofar .strip').getBoundingClientRect()
+    const last = stops.at(-1)
+    const sofar = { top: strip.top - rect.top, bottom: strip.bottom - rect.top, left: strip.left - rect.left, right: strip.right - rect.left }
+    last.exit = Math.max(last.exit, sofar.bottom + margin)
     const banner = gate.getBoundingClientRect()
     const checks = gate.querySelector('.finish-line').getBoundingClientRect()
+    const closing = course.querySelector('#closing').getBoundingClientRect()
     const line = checks.top - rect.top + checks.height / 2
     // Finish the carve before the gate, then travel vertically to the runout.
     // Map the remaining scroll range to this leg, even on short screens.
     const stop = {
       x: width / 2, y: line + size * .8, line, id: 'finish',
-      enter: Math.max(stops.at(-1).exit + width * .11, banner.top - rect.top - height * .31),
-      scrollEnd: rect.height - height * .48
+      enter: Math.max(last.exit + Math.max(width * .11, height * .2), banner.top - rect.top - height * .31),
+      // Park where the old page ended so the note below never pushes the gate off screen.
+      scrollEnd: Math.min(rect.height, closing.bottom - rect.top + Math.max(170, height * .2)) - height * .48
     }
     const origin = { x: width / 2, y: 0, exit: 0 }
     const all = [origin, ...stops, stop]
@@ -105,6 +121,7 @@ export function runCourse(course, refresh) {
       const pair = tracks(part, size * .17).map(d => '<path pathLength="1" d="' + d + '"/>').join('')
       return '<g>' + pair + '</g><g class="ink" data-for="' + part.to.id + '">' + pair + '</g>'
     }).join('')
+    scenery?.place({ width, size, legs, stops, sofar, finish: banner.top - rect.top - banner.height * .95, length: rect.height })
     refresh()
     active = -2
     dirty = false
@@ -133,6 +150,7 @@ export function runCourse(course, refresh) {
     const drift = reduced.matches ? 0 : clamp((scroll - top) / (length - height)) - .5
     peaks.style.transform = 'translateY(' + -drift * 18 + 'vh)'
     pines.style.transform = 'translateY(' + -drift * 37 + 'vh)'
+    scenery?.move(scroll - top, height, reduced.matches)
     arrived = crossed(arrived, y - stop.line)
     gate.classList.toggle('arrived', arrived)
     for (const stop of stops) {

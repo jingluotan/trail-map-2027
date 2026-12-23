@@ -23,7 +23,7 @@ function wrap(ctx, title, limit) {
   return lines
 }
 
-export async function wallpaper(board, goals, state, imageFor) {
+export async function wallpaper(board, goals, state, imageFor, note = '') {
   const canvas = document.createElement('canvas')
   canvas.width = 1170
   canvas.height = 2532
@@ -31,7 +31,8 @@ export async function wallpaper(board, goals, state, imageFor) {
   const ink = '#1c2733', snow = '#f4f1ea', dawn = '#e8a33d'
   // Compress empty months so adjacent postcards always have air between them.
   const inset = 165, width = canvas.width - 2 * inset, margin = 128
-  const items = postcardLayout(goals, state, width, 1415)
+  // A note shortens the run a little so it prints between the lock-screen buttons.
+  const items = postcardLayout(goals, state, width, note ? 1330 : 1415)
   const images = await Promise.all(items.map(({ goal }) => photoFor(goal, imageFor(goal))))
   await document.fonts.ready
   ctx.fillStyle = snow
@@ -117,6 +118,21 @@ export async function wallpaper(board, goals, state, imageFor) {
     ctx.fillStyle = dawn
     ctx.fillRect(barX, barY, 208 * amount / total, 7)
     ctx.restore()
+  }
+  if (note) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.textAlign = 'center'
+    ctx.fillStyle = ink
+    ctx.font = '600 20px Inter'
+    ctx.letterSpacing = '4px'
+    ctx.globalAlpha = .6
+    ctx.fillText(board.note.label.toUpperCase(), 585, 2352)
+    ctx.letterSpacing = '0px'
+    ctx.globalAlpha = .85
+    ctx.font = 'italic 34px Instrument'
+    wrap(ctx, '\u201C' + note + '\u201D', 760).slice(0, 3)
+      .forEach((line, n) => ctx.fillText(line, 585, 2398 + n * 40, 760))
+    ctx.globalAlpha = 1
   }
   const png = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
   if (!png) throw new Error('PNG export failed')

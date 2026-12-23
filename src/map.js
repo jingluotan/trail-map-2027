@@ -65,3 +65,63 @@ export function progress(goal, item) {
     ? 'Done, ' + new Date(item.done).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : ''
   return { amount, total, label, fraction: amount / total, stamp }
 }
+
+// Help 100 milestones carry their own thresholds ("Reach 25").
+export const thresholds = goal => goal.milestones.map(text => Number(text.match(/\d+/)?.[0]))
+
+export function ticked(goal, item) {
+  return goal.progress
+    ? thresholds(goal).filter(at => item.count >= at).length
+    : item.checked.filter(Boolean).length
+}
+
+const day = 864e5
+const midnight = now => Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+
+// "done", "this month", "in 41 days" or, once the month has passed, "late".
+export function countdown(goal, item, now = new Date()) {
+  if (progress(goal, item).fraction === 1) return { kind: 'done' }
+  const year = now.getFullYear(), month = now.getMonth()
+  if (year === 2027 && month === item.month) return { kind: 'now' }
+  const days = Math.round((Date.UTC(2027, item.month, 1) - midnight(now)) / day)
+  return days > 0 ? { kind: 'ahead', days } : { kind: 'late' }
+}
+
+export function nextStep(goal, item) {
+  if (goal.progress) {
+    const at = thresholds(goal).findIndex(n => item.count < n)
+    return at < 0 ? null : goal.milestones[at]
+  }
+  const at = item.checked.indexOf(false)
+  return at < 0 ? null : goal.milestones[at]
+}
+
+export function daysLeft(now = new Date()) {
+  const start = Date.UTC(2027, 0, 1), end = Date.UTC(2028, 0, 1)
+  return Math.round((end - Math.max(start, Math.min(end, midnight(now)))) / day)
+}
+
+export function yearStats(goals, state, now = new Date()) {
+  const helper = goals.find(goal => goal.progress)
+  return {
+    goals: goals.filter(goal => progress(goal, state[goal.id]).fraction === 1).length,
+    goalTotal: goals.length,
+    milestones: goals.reduce((sum, goal) => sum + ticked(goal, state[goal.id]), 0),
+    milestoneTotal: goals.reduce((sum, goal) => sum + goal.milestones.length, 0),
+    people: helper ? state[helper.id].count : 0,
+    peopleTotal: helper?.progress.target ?? 0,
+    days: daysLeft(now)
+  }
+}
+
+export const noteLimit = 140
+const noteKey = 'trail-map-2027.note'
+export function loadNote(storage) {
+  try {
+    const text = (storage ?? localStorage).getItem(noteKey)
+    return typeof text === 'string' ? text.slice(0, noteLimit) : ''
+  } catch { return '' }
+}
+export function saveNote(text, storage = localStorage) {
+  storage.setItem(noteKey, String(text).slice(0, noteLimit))
+}

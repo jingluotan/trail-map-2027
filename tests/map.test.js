@@ -1,8 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { restore, save, reset, chronological, postcardLayout, progress } from '../src/map.js'
-import { pose, leg, tracks, crossed } from '../src/descent.js'
+import { restore, save, reset, chronological, postcardLayout, progress,
+  countdown, nextStep, yearStats, daysLeft, loadNote, saveNote } from '../src/map.js'
+import { pose, leg, tracks, crossed, trackX } from '../src/descent.js'
+import { layout } from '../src/trailside.js'
 import { displayFor } from '../src/fireworks.js'
 
 const { goals } = JSON.parse(readFileSync(new URL('../copy/copy.json', import.meta.url)))
@@ -140,4 +142,95 @@ test('the firework display grows with each completed goal', () => {
   assert.deepEqual(levels.map(level => level.count), [3, 3, 3, 4, 4, 4, 5])
   assert.ok(levels.every((level, i) => !i || level.size > levels[i - 1].size))
   assert.equal(levels.at(-1).size, 1)
+})
+
+const goal = id => goals.find(g => g.id === id)
+const local = (y, m, d) => new Date(y, m - 1, d, 15, 30)
+
+test('countdown chip counts whole days to the target month, then this month, late and done', () => {
+  const state = read({})
+  assert.deepEqual(countdown(goal('ski'), state.ski, local(2026, 12, 22)), { kind: 'ahead', days: 41 })
+  assert.deepEqual(countdown(goal('ski'), state.ski, local(2027, 1, 31)), { kind: 'ahead', days: 1 })
+  assert.deepEqual(countdown(goal('ski'), state.ski, local(2027, 2, 1)), { kind: 'now' })
+  assert.deepEqual(countdown(goal('ski'), state.ski, local(2027, 2, 28)), { kind: 'now' })
+  assert.deepEqual(countdown(goal('ski'), state.ski, local(2027, 3, 1)), { kind: 'late' })
+  assert.deepEqual(countdown(goal('help100'), state.help100, local(2026, 12, 22)), { kind: 'ahead', days: 344 })
+  // Across the March daylight-saving change the count stays whole.
+  assert.deepEqual(countdown(goal('graduate'), state.graduate, local(2027, 3, 1)), { kind: 'ahead', days: 61 })
+  state.ski.month = 5
+  assert.deepEqual(countdown(goal('ski'), state.ski, local(2027, 3, 1)), { kind: 'ahead', days: 92 })
+  state.ski.checked = [true, true, true, true]
+  assert.deepEqual(countdown(goal('ski'), state.ski, local(2026, 12, 22)), { kind: 'done' })
+  state.help100.count = 100
+  assert.deepEqual(countdown(goal('help100'), state.help100, local(2028, 2, 1)), { kind: 'done' })
+})
+
+test('next step is the first unticked milestone, or the next people threshold', () => {
+  const state = read({ phd: { checked: [true, false, true, false] }, help100: { count: 24 } })
+  assert.equal(nextStep(goal('graduate'), state.graduate), 'Register for the last semester')
+  assert.equal(nextStep(goal('phd'), state.phd), 'Get through the interviews')
+  assert.equal(nextStep(goal('help100'), state.help100), 'Reach 25')
+  state.help100.count = 25
+  assert.equal(nextStep(goal('help100'), state.help100), 'Reach 50')
+  state.help100.count = 9
+  assert.equal(nextStep(goal('help100'), state.help100), 'Help the first 10')
+  state.help100.count = 100
+  assert.equal(nextStep(goal('help100'), state.help100), null)
+  state.phd.checked = [true, true, true, true]
+  assert.equal(nextStep(goal('phd'), state.phd), null)
+})
+
+test('2027 so far counts goals, milestones, people and days left', () => {
+  const empty = yearStats(goals, read({}), local(2026, 12, 22))
+  assert.deepEqual(empty, { goals: 0, goalTotal: 6, milestones: 0, milestoneTotal: 24,
+    people: 0, peopleTotal: 100, days: 365 })
+  const state = read({
+    ski: { checked: [true, true, true, true] },
+    phd: { checked: [true, false, true, false] },
+    help100: { count: 50 }
+  })
+  assert.deepEqual(yearStats(goals, state, local(2027, 2, 1)), { goals: 1, goalTotal: 6, milestones: 9,
+    milestoneTotal: 24, people: 50, peopleTotal: 100, days: 334 })
+  state.help100.count = 100
+  assert.equal(yearStats(goals, state, local(2027, 12, 31)).goals, 2)
+  assert.equal(yearStats(goals, state, local(2027, 12, 31)).milestones, 10)
+  assert.equal(daysLeft(local(2027, 12, 31)), 1)
+  assert.equal(daysLeft(local(2028, 1, 1)), 0)
+  assert.equal(daysLeft(local(2027, 1, 1)), 365)
+})
+
+test('the note to future me saves up to 140 characters and survives bad storage', () => {
+  const storage = new Map()
+  const store = { setItem: (k, v) => storage.set(k, v), getItem: k => storage.get(k) ?? null }
+  assert.equal(loadNote(store), '')
+  saveNote('x'.repeat(200), store)
+  assert.equal(loadNote(store).length, 140)
+  assert.ok(!storage.has('trail-map-2027.v1'))
+  assert.equal(loadNote({ getItem() { throw Error() } }), '')
+})
+
+test('trail-side scenery stays between panels and clear of the track', () => {
+  for (const [width, size] of [[390, 61], [2560, 200]]) {
+    const unit = Math.max(size, 64)
+    const panels = [0, 1, 2, 3, 4, 5].map(i => ({ top: 600 + i * 1500, bottom: 1500 + i * 1500,
+      month: [1, 2, 4, 5, 8, 11][i], x: i % 2 ? 60 : width - 60 }))
+    const stops = panels.map(p => ({ ...p, y: (p.top + p.bottom) / 2, enter: p.top - 40, exit: p.bottom + 40 }))
+    const sofar = { top: 9700, bottom: 9950, left: width * .2, right: width * .95 }
+    const finish = { id: 'finish', x: width / 2, y: 11000, enter: 10300 }
+    const all = [{ x: width / 2, y: 0, exit: 0 }, ...stops, finish]
+    const legs = all.slice(1).map((p, i) => leg(all[i], p))
+    const items = layout({ width, size, legs, stops, sofar, finish: 10600 })
+    const signs = items.filter(i => i.type === 'sign').map(i => i.label)
+    assert.deepEqual(signs, ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'])
+    for (const t of ['lift', 'flag', 'lodge', 'grove']) assert.ok(items.some(i => i.type === t), t + ' at ' + width)
+    for (const item of items) {
+      const top = item.y - item.h / 2, bottom = item.y + item.h / 2
+      assert.ok(panels.every(p => bottom <= p.top || top >= p.bottom), item.type + ' under a panel')
+      assert.ok(bottom <= sofar.top || top >= sofar.bottom || item.x + item.w / 2 < sofar.left)
+      if (item.type === 'sign' || item.type === 'grove' || item.type === 'lodge') {
+        assert.ok(Math.abs(trackX(legs, item.y) - item.x) > item.w / 2 + size * .4, item.type + ' on the track')
+        assert.ok(item.x - item.w / 2 >= 0 && item.x + item.w / 2 <= width)
+      }
+    }
+  }
 })
